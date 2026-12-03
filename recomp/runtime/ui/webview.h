@@ -3,7 +3,7 @@
 #pragma once
 #include <stdbool.h>
 
-// Show the page (a file:// URL of the extracted manual). Any thread. Where the web view can't start (no WebView2 runtime,
+// Show the page (a file:// URL of the extracted manual, or an https:// page, which may then stay on its own site only: the course viewer). Any thread. Where the web view can't start (no WebView2 runtime,
 // no loader DLL) the page is opened in the default browser instead. false: one is already up.
 bool webview_open(const char *url);
 bool webview_active(void);

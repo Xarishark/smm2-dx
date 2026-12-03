@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.14 "Level Lookout" - 2026-12-03
+
+### Menu
+
+- **View Course on Wizul.us (#34).** Extras > Courses has a row that shows the course you are playing in Wizulus's SMM2 viewer (smm2.wizul.us), in the
+  web view over the game (the one the Play Guide uses), to look over its whole layout. Open the menu while you play, and the row shows the course's ID,
+  read from the game. Esc or B comes back, and the view stays on that site. Where the web view can't start, the page opens in your browser. Every
+  OpenCourse World course opens there.
+
+### Support
+
+- **`recomp/tools/test_course_code.py`** gets into a course through the autoplay driver and checks that the ID the game reports is one OpenCourse World knows.
+
 ## 0.7.13 "Button Icons" - 2026-11-28
 
 ### Menu

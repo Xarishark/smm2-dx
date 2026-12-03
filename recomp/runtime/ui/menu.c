@@ -934,6 +934,8 @@ static void tab_general(void) {
     opt_end();
 }
 
+bool game_course_code(char out[12]);  // runtime/game_hooks.c (SMM2: games/smm2/mods/course_deaths.c)
+
 // The Extras page: small additions to the game that are off until asked for
 static void tab_extras(void) {
     opt_flat_begin("##extras", igGetFontSize() / 34);
@@ -950,6 +952,22 @@ static void tab_extras(void) {
                    "the Endless skips, if those are shown too). Deaths are counted for every course, whether or not this is on, and kept on "
                    "this computer only. Applies at once.")) {
         settings_save();
+    }
+    {   // the viewer takes the whole layout of the course you are in, on a web page (a link only: the program asks that site for nothing)
+        char code[12];
+        bool in_course = game_course_code(code);
+        if (opt_action("View Course on Wizul.us", in_course ? code : "Not in a course",
+                       "Shows the course you are playing in Wizulus's SMM2 viewer (smm2.wizul.us), over the game, to look over its whole layout. "
+                       "Open this menu while you play the course. Esc or B comes back. The game sends that site only the page request "
+                       "for the course's ID; where the web view can't start, the page opens in your browser instead.", true)) {
+            if (in_course) {
+                char url[64];
+                snprintf(url, sizeof url, "https://smm2.wizul.us/smm2/course/%s", code);
+                webview_open(url);
+            } else {
+                menu_notice("Play a course first, then open the menu and pick this.", 4);
+            }
+        }
     }
     opt_section("Players");
     if (opt_toggle("Clean Usernames", &g_settings.clean_usernames, true,

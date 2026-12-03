@@ -106,6 +106,9 @@ WEAK bool game_launch_skipping(void) { return false; }
 WEAK bool game_endless_playing(void) { return false; }
 // game_course_deaths: a course is being played right now: true, and the player's deaths in it so far (SMM2: the Show course deaths overlay)
 WEAK bool game_course_deaths(unsigned *deaths) { (void)deaths; return false; }
+// game_course_code: the player is in a course right now (the menu may be open over it): true, and its Course ID "AAA-BBB-CCC" (SMM2: the Extras
+// page's View Course on Wizul.us)
+WEAK bool game_course_code(char out[12]) { (void)out; return false; }
 WEAK int game_endless_skips(void) { return 0; }  // (the skips since the Endless Challenge was entered)
 // game_input_blocked: the player's keyboard, mouse, touch and controller buttons do nothing for now (a game drives its own
 // start with presses of its own, and a stray one spoils it: Skip mode select): runtime/hle/input.c input_user_blocked.

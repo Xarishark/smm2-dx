@@ -25,6 +25,7 @@ typedef HRESULT(STDAPICALLTYPE *CreateEnvFn)(PCWSTR, PCWSTR, ICoreWebView2Enviro
 static atomic_bool g_active;
 static HWND g_game, g_host;
 static wchar_t g_url[1500];
+static wchar_t g_origin[256];  // "https://host/" of the page when it is a web page (the viewer): the one site the view may stay on ("" for the manual: its files only)
 static char g_url8[1500];  // (the same, for the browser when there is no web view)
 static ICoreWebView2Controller *g_ctl;
 static ICoreWebView2 *g_wv;
@@ -53,7 +54,7 @@ static const wchar_t SHIM[] =
     L"document.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();back();}});"
     // (the pages draw the buttons' icons as private-use characters of the console's NintendoExt font, which setup writes next to the
     // manual: the pages' fonts get it for those characters, four folders up from html/<language>/)
-    L"(function(){var n=['SpecialFont','MessageFont'],l=['','-ja','-ko','-zh-cn','-zh-tw'],c='';"
+    L"if(location.protocol==='file:')(function(){var n=['SpecialFont','MessageFont'],l=['','-ja','-ko','-zh-cn','-zh-tw'],c='';"
     L"n.forEach(function(a){l.forEach(function(b){c+='@font-face{font-family:\"'+a+b+'\";"
     L"src:url(\"../../../../NintendoExt.ttf\");unicode-range:U+E000-F8FF}';});});"
     // (and the page's own default, for the elements that name no font: the back button's icon)
@@ -84,9 +85,9 @@ static HRESULT STDMETHODCALLTYPE nav_invoke(ICoreWebView2NavigationStartingEvent
     (void)This, (void)sender;
     LPWSTR uri = NULL;
     if (SUCCEEDED(ICoreWebView2NavigationStartingEventArgs_get_Uri(args, &uri)) && uri) {
-        bool ours = !_wcsnicmp(uri, L"file:///", 8);
+        bool ours = !_wcsnicmp(uri, L"file:///", 8) || (g_origin[0] && !_wcsnicmp(uri, g_origin, wcslen(g_origin)));
         bool end = !_wcsnicmp(uri, L"http://localhost", 16);
-        if (!ours) ICoreWebView2NavigationStartingEventArgs_put_Cancel(args, TRUE);  // (the game's pages only: no way out to the web)
+        if (!ours) ICoreWebView2NavigationStartingEventArgs_put_Cancel(args, TRUE);  // (the game's pages, or the viewer's site: no way out to the web)
         if (end) PostMessageW(g_host, WM_WV_END, 0, 0);
         CoTaskMemFree(uri);
     }
@@ -261,6 +262,13 @@ bool webview_open(const char *url) {
     SDL_free(ws);
     snprintf(g_url8, sizeof g_url8, "%s", url);
     to_wide(url, g_url, (int)(sizeof g_url / sizeof *g_url));
+    g_origin[0] = 0;
+    if (!strncmp(url, "https://", 8)) {  // (a web page: its own site only, so its links out to other sites do nothing)
+        const char *slash = strchr(url + 8, '/');
+        char origin[256];
+        snprintf(origin, sizeof origin, "%.*s/", (int)(slash ? (size_t)(slash - url) : strlen(url)), url);
+        to_wide(origin, g_origin, (int)(sizeof g_origin / sizeof *g_origin));
+    }
     HANDLE t = CreateThread(NULL, 0, view_thread, NULL, 0, NULL);
     if (!t) { atomic_store(&g_active, false); SDL_OpenURL(url); return true; }
     CloseHandle(t);

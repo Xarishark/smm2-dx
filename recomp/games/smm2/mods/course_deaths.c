@@ -14,6 +14,7 @@
 //    course under) is the u32 at +0x30.
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdio.h>
 
 #include "mod.h"
 #include "../../../runtime/ui/deaths.h"
@@ -36,6 +37,21 @@ static bool in_maker(void) {
 static uint32_t current_course(void) {
     uint64_t holder = g64(COURSE_HOLDER);
     return holder ? g32(holder + 0x30) : 0;
+}
+
+// The Course ID of the course the game has loaded, from its object (the holder above): a length (u32 at +0x48: 10, with the end mark) and nine
+// UTF-16 characters at +0x4C, as a maker's record keeps its code.
+static bool read_code(char out[12]) {
+    uint64_t holder = g64(COURSE_HOLDER);
+    if (!holder || g32(holder + 0x48) != 10) return false;
+    char code[9];
+    for (int i = 0; i < 9; i++) {
+        uint32_t ch = *(volatile uint16_t *)(uintptr_t)(holder + 0x4C + 2 * i);
+        if (!((ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z'))) return false;
+        code[i] = (char)ch;
+    }
+    snprintf(out, 12, "%.3s-%.3s-%.3s", code, code + 3, code + 6);
+    return true;
 }
 
 static uint32_t g_down_course;           // the course that was taken down last (0: none waiting for a retry)
@@ -76,6 +92,8 @@ static void play_tick(Cpu *c) {
             deaths_add(id);
             LOG("[mod] course death: course %u, %u in all (frame %llu)\n", id, deaths_get(id), (unsigned long long)now);
         }
+        char code[12];
+        if (read_code(code)) LOG("[mod] course code: %s\n", code);
         g_down_course = 0;
     }
     g_tick_frame = now;
@@ -95,6 +113,14 @@ bool game_course_deaths(unsigned *deaths) {
         last_id = id, last_n = *deaths;
     }
     return true;
+}
+
+// runtime/game_hooks.c game_course_code (the Extras page's View Course on Wizul.us): the Course ID ("AAA-BBB-CCC") of the course the player is in.
+// Unlike game_course_deaths this stays true while the menu is open and the play ticks have stopped: a course is "in" from its first tick until it
+// is taken down (a retry after a death ticks again at once). Not for a test play in the Course Maker.
+bool game_course_code(char out[12]) {
+    if (!g_tick_frame || g_tick_frame < g_down_frame || in_maker()) return false;
+    return read_code(out);
 }
 
 __attribute__((constructor)) static void course_deaths_register(void) {
