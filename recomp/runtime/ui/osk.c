@@ -188,8 +188,8 @@ static void osk_del(OskText *o) {  // (a whole character)
 }
 
 int osk_keys(char *text, size_t cap, int max_chars, bool appearing, float scale, ImFont *big, bool upper_first) {
-    static bool upper = true;
-    if (appearing) upper = upper_first;
+    static bool upper = false, abc = false;  // the layout: QWERTY or A-Z order, capital or small (starts QWERTY, small)
+    if (appearing) upper = upper_first, abc = false;
     ImGuiIO *io = igGetIO();
     // B deletes: owning it keeps ImGui's nav cancel (which drops the cursor off the keys) from seeing it
     ImGuiID own = igGetID_Str("##oskkeys");
@@ -220,28 +220,39 @@ int osk_keys(char *text, size_t cap, int max_chars, bool appearing, float scale,
         igText("%s_", text);
     }
     igPopFont();
-    static const char *rows_u[] = {"ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ-.'!", "0123456789"};
-    static const char *rows_l[] = {"abcdefghij", "klmnopqrst", "uvwxyz-.'!", "0123456789"};
-    const char **rows = upper ? rows_u : rows_l;
+    static const char *rows[4][4] = {
+        {"1234567890", "qwertyuiop", "asdfghjkl'", "zxcvbnm-.!"},  // QWERTY, small
+        {"1234567890", "QWERTYUIOP", "ASDFGHJKL'", "ZXCVBNM-.!"},  // QWERTY, capital
+        {"abcdefghij", "klmnopqrst", "uvwxyz-.'!", "0123456789"},  // A-Z, small
+        {"ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ-.'!", "0123456789"},  // A-Z, capital
+    };
+    if (g_id_mode) upper = true;  // (capitals only)
+    const char *const *grid = rows[(abc ? 2 : 0) + (upper ? 1 : 0)];
+    const int first_row = abc ? 0 : 1;  // (the cursor starts on the first letter: Q or A)
     float k = 70 * scale;
     for (int row = 0; row < 4; row++) {
-        for (int i = 0; rows[row][i]; i++) {
+        for (int i = 0; grid[row][i]; i++) {
             if (i) igSameLine(0, -1);
-            char lbl[8] = {rows[row][i], 0};
-            if (appearing && row == 0 && i == 0) {  // (cursor shown: else the first A only reveals it)
+            char lbl[8] = {grid[row][i], 0};
+            if (appearing && row == first_row && i == 0) {  // (cursor shown: else the first key only reveals it)
                 igSetKeyboardFocusHere(0);
                 igSetNavCursorVisible(true);
             }
-            bool off = g_id_mode && !osk_id_char((unsigned char)rows[row][i]);  // (an ID has no vowels, no Z, no punctuation)
+            bool off = g_id_mode && !osk_id_char((unsigned char)grid[row][i]);  // (an ID has no vowels, no Z, no punctuation)
             igBeginDisabled(off);
-            if (igButton(lbl, IM_VEC2(k, k))) osk_add(&o, rows[row][i]);
+            if (igButton(lbl, IM_VEC2(k, k))) osk_add(&o, grid[row][i]);
             igEndDisabled();
         }
     }
-    if (g_id_mode) upper = true;  // (capitals only)
-    igBeginDisabled(g_id_mode);
-    if (igButton(upper ? "abc" : "ABC", IM_VEC2(k * 2, k))) upper = !upper;
+    // the layout key cycles to the next: QWERTY small -> QWERTY capital -> A-Z small -> A-Z capital (an ID: capitals, so just the order)
+    const int cur = (abc ? 2 : 0) + (upper ? 1 : 0);
+    const int next = g_id_mode ? (abc ? 1 : 3) : (cur + 1) % 4;
+    static const char *names[4] = {"qwerty", "QWERTY", "abc", "ABC"};
+    char lay[24];
+    snprintf(lay, sizeof lay, "%s##layout", names[next]);
+    if (igButton(lay, IM_VEC2(k * 2, k))) abc = next >= 2, upper = (next & 1) != 0;
     igSameLine(0, -1);
+    igBeginDisabled(g_id_mode);
     if (igButton("Space", IM_VEC2(k * 3, k)) && o.len > 0) osk_add(&o, ' ');
     igEndDisabled();
     igSameLine(0, -1);
@@ -298,7 +309,7 @@ void osk_draw(ImFont *big, float scale) {
     igTextColored(IM_VEC4(0.93f, 0.76f, 0.33f, 1), "%s", s.title);
     igPopFont();
     int max = (int)(s.size < sizeof s.text ? s.size : sizeof s.text) - 1;
-    int r = cancel ? -1 : osk_keys(s.text, sizeof s.text, max, s.appearing, scale, big, true);
+    int r = cancel ? -1 : osk_keys(s.text, sizeof s.text, max, s.appearing, scale, big, false);
     s.appearing = false;
     if (r) {
         igCloseCurrentPopup();

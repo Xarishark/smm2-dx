@@ -1579,7 +1579,7 @@ static void keyboard_draw(ImGuiIO *io, float scale) {
         kbd_hints(chars);
     } else {  // controller: on-screen keyboard (osk.mm, shared with our menus' text fields)
         osk_set_id_mode(g_kbd_id);  // (an ID: the keys an ID can't hold are greyed out)
-        int r = osk_keys(g_kbd_text, sizeof g_kbd_text, g_kbd_max, appearing, scale, g_font_big, true);
+        int r = osk_keys(g_kbd_text, sizeof g_kbd_text, g_kbd_max, appearing, scale, g_font_big, false);
         osk_set_id_mode(false);
         if (r) g_kbd = r > 0 ? 2 : 3;  // (Start / + confirms in menu_handle_event too)
     }

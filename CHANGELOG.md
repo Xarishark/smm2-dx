@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.15 "Quick Keys" - 2026-12-03
+
+### Menu
+
+- **QWERTY on-screen keyboard (#60).** The controller keyboard starts as QWERTY with small letters (digits across the top). The layout key beside Space
+  cycles through QWERTY small, QWERTY capitals, A-Z small and A-Z capitals, and shows the one it switches to. Course ID and Maker ID prompts stay capitals only
+  and the key just switches between QWERTY and A-Z.
+
 ## 0.7.14 "Level Lookout" - 2026-12-03
 
 ### Menu
